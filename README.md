@@ -8,12 +8,21 @@
 
 ## 使用方法
 
-- 下载[Release](https://github.com/Majjcom/ncmppGui/releases/latest)中的软件包
+- 下载[Release](https://github.com/Mech-Who/ncmppGui/releases/latest)中的软件包
 - 使用压缩软件解压
-- 运行`bin`目录下的`ncmppGui.exe`（此处失败，请安装同一目录下的`vc_redist.x64.exe`）
+- 运行目录中的`ncmppGui.exe`（若提示缺少运行库，请安装微软 VC++ x64 运行库 `vc_redist.x64.exe`）
 - 选择输出路径
-- 拖入`ncm`文件
+- 拖入`ncm`文件或点击导入目录
 - 点击转换即可
+
+## Fork 优化与更新说明
+
+本仓库基于 [Majjcom/ncmppGui](https://github.com/Majjcom/ncmppGui) Fork，并在界面导入、列表处理与空闲性能方面做了以下修复与优化：
+
+- **批量导入与防重复**：导入目录与拖拽文件统一走批量插入流程，插入期间暂缓重绘与排序，完成后一次性恢复，提升大量 `.ncm` 文件导入时的界面响应速度；同时基于规范化路径（`QDir::cleanPath`）自动去重（保留路径精确大小写语义）。
+- **扩展名大小写兼容**：目录导入与拖拽导入统一忽略 `.ncm` 扩展名大小写（如 `.NCM`），并过滤非文件项。
+- **空闲进度条性能优化**：修复 `QtMaterialProgress` 在确定进度模式、隐藏或禁用状态下仍持续运行无限循环动画并触发重绘的问题，减少空闲时的无谓 CPU/重绘开销。
+- **边界与样式细节修复**：优化输出目录校验（仅在样式变化时更新样式表），并在进度更新回调中增加 `total <= 0` 防护。
 
 ## 注意
 

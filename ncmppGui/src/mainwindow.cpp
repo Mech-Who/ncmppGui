@@ -8,9 +8,8 @@
 #include <QStringList>
 #include <QFileInfo>
 #include <QString>
-#include <QDebug>
 #include <QFile>
-#include <QDir>
+#include <QDirIterator>
 
 #include <thread>
 
@@ -133,39 +132,28 @@ void MainWindow::doButtonClicked()
 
 void MainWindow::importButtonClicked()
 {
-    QString path = QFileDialog::getExistingDirectory(
-        this,
-        QStringLiteral("选择ncm文件所在的目录"),
-        get_home_path()
+    const QString path = QFileDialog::getExistingDirectory(
+        this, QStringLiteral("选择ncm文件所在的目录"), get_home_path()
 #ifdef Q_OS_ANDROID
-        ,QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog
+        , QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog
 #endif
     );
-
-    if (path.isEmpty())
-    {
+    if (path.isEmpty()) {
         return;
     }
-
-    if (!QFileInfo::exists(path))
-    {
-        QMessageBox::critical(this, "错误", "目录不存在");
+    if (!QFileInfo::exists(path)) {
+        QMessageBox::critical(this, QStringLiteral("错误"), QStringLiteral("目录不存在"));
         return;
     }
-
-    QDir root_dir(path);
-    QStringList files = root_dir.entryList(QDir::Files);
-
-    for (QString& name : files)
-    {
-        QFileInfo info(name);
-        if (info.suffix() == "ncm")
-        {
-            QString ab_path = root_dir.absoluteFilePath(name);
-            ui->input_listWidget->addFile(ab_path);
+    QStringList files;
+    QDirIterator it(path, QDir::Files);
+    while (it.hasNext()) {
+        it.next();
+        if (QListWidget_withDrop::isNcmFile(it.fileInfo())) {
+            files.append(it.filePath());
         }
     }
-    updateProgressbar();
+    ui->input_listWidget->addFiles(files);
 }
 
 void MainWindow::resetThreadCountButtonClicked()
@@ -175,6 +163,10 @@ void MainWindow::resetThreadCountButtonClicked()
 
 void MainWindow::unlocked(int count, int total)
 {
+    if (total <= 0)
+    {
+        return;
+    }
     float v = float(count) / float(total) * 100.0f;
     ui->progressBar->setValue(int(v));
 }
@@ -198,28 +190,19 @@ void MainWindow::threadFinished()
 
 void MainWindow::updateProgressbar()
 {
-    if (ui->input_listWidget->count() && !ui->outDir_lineEdit->text().isEmpty())
-    {
-        ui->progressBar->setProgressType(Material::IndeterminateProgress);
-    }
-    else
-    {
-        ui->progressBar->setProgressType(Material::DeterminateProgress);
-    }
+    ui->progressBar->setProgressType(Material::DeterminateProgress);
 }
 
 void MainWindow::outputDirChanged(const QString& text)
 {
-    QString new_style = "";
-    if (!QFile(text).exists())
+    const QFileInfo info(text);
+    const QString new_style = (!text.isEmpty() && info.exists() && info.isDir())
+        ? QString()
+        : QStringLiteral(LINEEDIT_RED_STYLE);
+    if (ui->outDir_lineEdit->styleSheet() != new_style)
     {
-        new_style = LINEEDIT_RED_STYLE;
+        ui->outDir_lineEdit->setStyleSheet(new_style);
     }
-    if (!QFileInfo(text).isDir() && new_style.isEmpty())
-    {
-        new_style = LINEEDIT_RED_STYLE;
-    }
-    ui->outDir_lineEdit->setStyleSheet(new_style);
     updateProgressbar();
 }
 

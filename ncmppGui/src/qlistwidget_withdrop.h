@@ -1,9 +1,9 @@
 ﻿#ifndef QLISTWIDGET_WITHDROP_H
 #define QLISTWIDGET_WITHDROP_H
 
+#include <QFileInfo>
 #include <QListWidget>
-#include <QObject>
-#include <QWidget>
+#include <QStringList>
 
 class QListWidget_withDrop : public QListWidget
 {
@@ -12,7 +12,8 @@ public:
     explicit QListWidget_withDrop(QWidget *parent = nullptr);
     QString getNextFile();
     int getFileCount();
-    void addFile(QString file);
+    void addFiles(const QStringList& files);
+    static bool isNcmFile(const QFileInfo& info);
 
 protected:
     void dragEnterEvent(QDragEnterEvent* ev) override;
@@ -20,6 +21,9 @@ protected:
 
 signals:
     void dropEnd();
+
+private:
+    QStringList filterNewFiles(const QStringList& files) const;
 };
 
 #endif // QLISTWIDGET_WITHDROP_H

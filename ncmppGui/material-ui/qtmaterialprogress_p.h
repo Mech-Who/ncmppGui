@@ -7,6 +7,7 @@
 
 class QtMaterialProgress;
 class QtMaterialProgressDelegate;
+class QPropertyAnimation;
 
 class QtMaterialProgressPrivate
 {
@@ -18,9 +19,11 @@ public:
     ~QtMaterialProgressPrivate();
 
     void init();
+    void syncAnimationState();
 
     QtMaterialProgress         *const q_ptr;
     QtMaterialProgressDelegate *delegate;
+    QPropertyAnimation         *animation;
     Material::ProgressType      progressType;
     QColor                      progressColor;
     QColor                      backgroundColor;

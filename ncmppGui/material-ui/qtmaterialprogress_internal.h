@@ -26,8 +26,15 @@ private:
 
 inline void QtMaterialProgressDelegate::setOffset(qreal offset)
 {
+    if (m_offset == offset) {
+        return;
+    }
     m_offset = offset;
-    m_progress->update();
+    if (Material::IndeterminateProgress == m_progress->progressType()
+        && m_progress->isVisible()
+        && m_progress->isEnabled()) {
+        m_progress->update();
+    }
 }
 
 inline qreal QtMaterialProgressDelegate::offset() const

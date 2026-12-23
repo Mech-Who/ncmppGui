@@ -1,5 +1,6 @@
 #include "qtmaterialprogress.h"
 #include "qtmaterialprogress_p.h"
+#include <QEvent>
 #include <QPropertyAnimation>
 #include <QPainter>
 #include <QPainterPath>
@@ -12,7 +13,11 @@
  */
 
 QtMaterialProgressPrivate::QtMaterialProgressPrivate(QtMaterialProgress *q)
-    : q_ptr(q)
+    : q_ptr(q),
+      delegate(nullptr),
+      animation(nullptr),
+      progressType(Material::IndeterminateProgress),
+      useThemeColors(true)
 {
 }
 
@@ -28,18 +33,36 @@ void QtMaterialProgressPrivate::init()
     progressType   = Material::IndeterminateProgress;
     useThemeColors = true;
 
-    QPropertyAnimation *animation;
-
     animation = new QPropertyAnimation(q);
     animation->setPropertyName("offset");
     animation->setTargetObject(delegate);
     animation->setStartValue(0);
     animation->setEndValue(1);
     animation->setDuration(1000);
-
     animation->setLoopCount(-1);
 
-    animation->start();
+    syncAnimationState();
+}
+
+void QtMaterialProgressPrivate::syncAnimationState()
+{
+    Q_Q(QtMaterialProgress);
+
+    if (!animation) {
+        return;
+    }
+
+    const bool shouldRun = (Material::IndeterminateProgress == progressType)
+        && q->isVisible()
+        && q->isEnabled();
+
+    if (shouldRun) {
+        if (QAbstractAnimation::Running != animation->state()) {
+            animation->start();
+        }
+    } else if (QAbstractAnimation::Stopped != animation->state()) {
+        animation->stop();
+    }
 }
 
 /*!
@@ -61,7 +84,12 @@ void QtMaterialProgress::setProgressType(Material::ProgressType type)
 {
     Q_D(QtMaterialProgress);
 
+    if (d->progressType == type) {
+        return;
+    }
+
     d->progressType = type;
+    d->syncAnimationState();
     update();
 }
 
@@ -169,5 +197,25 @@ void QtMaterialProgress::paintEvent(QPaintEvent *event)
             qreal p = static_cast<qreal>(width())*(value()-minimum())/(maximum()-minimum());
             painter.drawRect(0, 0, p, height());
         }
+    }
+}
+
+void QtMaterialProgress::showEvent(QShowEvent *event)
+{
+    QProgressBar::showEvent(event);
+    d_func()->syncAnimationState();
+}
+
+void QtMaterialProgress::hideEvent(QHideEvent *event)
+{
+    QProgressBar::hideEvent(event);
+    d_func()->syncAnimationState();
+}
+
+void QtMaterialProgress::changeEvent(QEvent *event)
+{
+    QProgressBar::changeEvent(event);
+    if (event && event->type() == QEvent::EnabledChange) {
+        d_func()->syncAnimationState();
     }
 }
